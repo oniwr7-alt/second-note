@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; connect-src https://*.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<title>두 번째 쪽지는 계획대로 되지 않아</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2/dist/galmuri.css">
+<style>
+:root{--ink:#4b3f63;--paper:#fffdf7;--pink:#ffc9dd;--mint:#c8f1e1;--sky:#cfe6ff;--lemon:#fff1a8;--lilac:#e4d6ff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.6 Galmuri11,ui-monospace,monospace;background:var(--lilac) radial-gradient(#fff 2px,transparent 2px) 0 0/16px 16px;min-height:100vh;color-scheme:light}
+main{max-width:460px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:21px;text-align:center;line-height:1.5;margin:8px 0 18px;word-break:keep-all;text-shadow:2px 2px 0 #fff}
+h2{font-size:17px;margin:0 0 10px}
+svg{display:block;margin:0 auto;width:72px}
+.box{background:var(--paper);margin:0 4px 22px;padding:16px;box-shadow:0 -4px var(--ink),0 4px var(--ink),-4px 0 var(--ink),4px 0 var(--ink),8px 8px 0 rgba(75,63,99,.2)}
+label{display:block;margin:10px 0 4px;font-size:14px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:0;padding:9px}
+textarea{min-height:190px;resize:vertical}
+button{font:inherit;color:var(--ink);background:var(--pink);border:3px solid var(--ink);border-radius:0;padding:9px 14px;box-shadow:3px 3px 0 var(--ink);margin:10px 8px 0 0;cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:none}button:disabled{opacity:.5}
+.alt{background:var(--sky)}.mint{background:var(--mint)}.lemon{background:var(--lemon)}
+.small{font-size:13px}.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.tag{display:inline-block;background:var(--lemon);padding:0 6px;font-size:13px}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:428px;margin:auto;background:var(--lemon);border:3px solid var(--ink);padding:10px;text-align:center}
+#msg:empty{display:none}
+</style></head><body><main>
+<svg viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4b3f63" d="M1 0h14v1H1zM0 1h1v10H0zM15 1h1v10h-1zM1 11h14v1H1z"/><path fill="#fffdf7" d="M1 1h14v10H1z"/><path fill="#4b3f63" d="M1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h4v1H6zM10 5h1v1h-1zM11 4h1v1h-1zM12 3h1v1h-1zM13 2h1v1h-1zM14 1h1v1h-1z"/><path fill="#ff8fb8" d="M6 4h1v1H6zM9 4h1v1H9zM6 5h4v1H6zM7 6h2v2H7z"/></svg>
+<h1>두 번째 쪽지는<br>계획대로 되지 않아</h1>
+<div id="app"></div></main><div id="msg" role="status"></div>
+<script>
+const CONFIG = { url: "https://wpqwxmfbawhcwkddgblx.supabase.co", key: "sb_publishable_yQxYrea5gF5iZo2aMnaOAA_BgeAUduK" };
+const ERR = {BAD_ID:"아이디는 영문 소문자·숫자·_ 3~16자예요.",BAD_PW:"비밀번호는 10자 이상(너무 길면 안 돼요).",TAKEN:"이미 있는 아이디예요.",BAD_CODE:"사용할 수 없는 초대 코드예요.",BAD_LOGIN:"아이디 또는 비밀번호가 달라요.",LOCKED:"여러 번 틀려서 잠겼어요. 15분 뒤 다시 해 주세요.",SN_AUTH:"다시 로그인해 주세요.",SN_FORBIDDEN:"관리자 전용이에요.",SN_BAD_TO:"받는 사람은 1~30자로 적어 주세요.",SN_BAD_BODY:"내용은 1~1000자로 적어 주세요.",SN_LIMIT:"오늘의 3번을 모두 썼어요. 자정(한국 시간)에 다시 만나요.",SN_NO_MEMBER:"그런 회원이 없어요.",SN_NO_NOTE:"이미 삭제된 쪽지예요.",SN_SELF:"보낸 사람에게는 전달할 수 없어요."};
+const isAdminPage = () => location.hash === "#admin";
+const store = () => isAdminPage() ? sessionStorage : localStorage;
+const KEY = () => isAdminPage() ? "sn_admin" : "sn_member";
+const getT = () => { try { return store().getItem(KEY()) } catch { return mem[KEY()] } };
+const mem = {};
+const setT = t => { mem[KEY()] = t; try { t ? store().setItem(KEY(), t) : store().removeItem(KEY()) } catch {} };
+const app = document.getElementById("app"), msg = document.getElementById("msg");
+let timer;
+function say(t){ msg.textContent = t; clearTimeout(timer); timer = setTimeout(()=>msg.textContent="", 4000) }
+function el(tag, props={}, ...kids){ const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k=>k!=null&&k!==false)); return e }
+async function rpc(fn, args){
+  const headers = {"Content-Type":"application/json", apikey: CONFIG.key};
+  if (CONFIG.key.startsWith("eyJ")) headers.Authorization = "Bearer " + CONFIG.key;
+  let r;
+  try { r = await fetch(CONFIG.url.replace(/\/+$/,"") + "/rest/v1/rpc/" + fn, {method:"POST", headers, body: JSON.stringify(args)}) }
+  catch { throw new Error("서버에 연결할 수 없어요.") }
+  const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null } catch {}
+  const code = !r.ok ? data?.message : data?.error;
+  if (!r.ok || code){
+    if (code === "SN_AUTH"){ setT(null); render() }
+    throw new Error(ERR[code] || "오류: " + (code || r.status));
+  }
+  return data;
+}
+function btn(label, cls, fn){ const b = el("button",{type:"button",className:cls,textContent:label});
+  b.onclick = async () => { b.disabled = true; try { await fn() } catch(e){ say(e.message) } b.disabled = false }; return b }
+function field(label, props, tag="input"){ const i = el(tag, {autocapitalize:"off", spellcheck:false, ...props});
+  return [el("label",{}, label, i), i] }
+const when = s => new Date(s).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+
+function loginView(signup){
+  const admin = isAdminPage();
+  const [cw, code] = field("초대 코드", {maxLength:20});
+  const [iw, id] = field("아이디 (영문 소문자·숫자·_)", {maxLength:16, autocomplete:"username"});
+  const [pw, pass] = field(signup ? "비밀번호 (10자 이상)" : "비밀번호", {type:"password", autocomplete: signup?"new-password":"current-password"});
+  const go = btn(signup ? "가입하기" : "로그인", "", async () => {
+    const d = signup ? await rpc("sn_signup",{p_code:code.value,p_username:id.value,p_password:pass.value})
+                     : await rpc("sn_login",{p_username:id.value,p_password:pass.value});
+    if (admin && !d.is_admin){ await rpc("sn_logout",{p_token:d.token}); throw new Error(ERR.SN_FORBIDDEN) }
+    if (!admin && d.is_admin){ location.hash = "#admin" }
+    setT(d.token); await render();
+  });
+  app.replaceChildren(el("section",{className:"box"},
+    el("h2",{textContent: admin ? "🔒 관리자 로그인" : signup ? "회원가입" : "로그인"}),
+    signup && cw, iw, pw, go,
+    !admin && btn(signup ? "로그인으로" : "초대 코드로 가입", "alt", async()=>loginView(!signup)),
+    signup && el("p",{className:"small",textContent:"다른 회원에게는 익명이지만, 운영자는 누가 무엇을 보냈는지 볼 수 있어요. 비밀번호는 찾을 수 없으니 꼭 저장해 주세요."})));
+}
+
+async function memberView(token){
+  const me = await rpc("sn_me",{p_token:token});
+  const inbox = await rpc("sn_inbox",{p_token:token});
+  const left = el("span",{className:"tag"});
+  const [tw, to] = field("받는 사람", {maxLength:30, placeholder:"이름이나 별명"});
+  const [bw, body] = field("쪽지", {placeholder:"마음을 적어 주세요"}, "textarea");
+  const count = el("div",{className:"small"});
+  let remaining = me.remaining;
+  const send = btn("✉ 익명으로 보내기", "", async () => {
+    if ([...body.value].length > 1000) throw new Error(ERR.SN_BAD_BODY);
+    if (!confirm("보낸 쪽지는 다시 볼 수 없어요. 보낼까요?")) return;
+    remaining = await rpc("sn_send",{p_token:token,p_to:to.value,p_body:body.value});
+    to.value = body.value = ""; update(); say("쪽지를 보냈어요 ♡");
+  });
+  function update(){ left.textContent = `오늘 ${remaining}번 남음`; count.textContent = `${[...body.value].length} / 1000`; send.hidden = remaining < 1 }
+  body.oninput = update; update();
+  app.replaceChildren(
+    el("section",{className:"box"}, el("h2",{textContent:"쪽지 쓰기"}), left, tw, bw, count, send,
+      el("p",{className:"small",textContent:"받는 사람에게는 익명이에요. 운영자는 발신자와 내용을 확인하고 전달해요."})),
+    el("section",{className:"box"}, el("h2",{textContent:"받은 쪽지"}),
+      ...(inbox.length ? inbox.map(n => el("div",{}, el("span",{className:"tag",textContent:when(n.at)}), el("p",{className:"text",textContent:n.body})))
+        : [el("p",{className:"small",textContent:"아직 도착한 쪽지가 없어요."})]),
+      btn("새로고침","mint",render)),
+    el("div",{}, el("span",{className:"tag",textContent:me.username}), " ", logoutBtn(token)));
+}
+function logoutBtn(token){ return btn("로그아웃","alt",async()=>{ await rpc("sn_logout",{p_token:token}); setT(null); await render() }) }
+
+let filter = false;
+async function adminView(token){
+  const d = await rpc("sn_admin_data",{p_token:token});
+  const notes = d.notes.filter(n => n.archived === filter);
+  const act = (label, cls, fn, args, ask) => btn(label, cls, async () => {
+    if (ask && !confirm(ask)) return; await rpc(fn,{p_token:token,...args}); await render() });
+  const cards = notes.map(n => {
+    const sel = el("select",{}, el("option",{value:"",textContent:"전달할 회원 선택"}),
+      ...d.members.filter(m=>m!==n.sender).map(m=>el("option",{value:m,textContent:m})));
+    return el("section",{className:"box"},
+      el("span",{className:"tag",textContent:when(n.at)}),
+      el("div",{textContent:`보낸 사람: ${n.sender}`}), el("div",{textContent:`받는 사람: ${n.to}`}),
+      el("p",{className:"text",textContent:n.body}),
+      n.delivered.length ? el("p",{className:"small",textContent:"✔ 전달됨: " + n.delivered.join(", ")}) : null,
+      sel,
+      btn("전달","mint",async()=>{ if(!sel.value) return say("회원을 골라 주세요.");
+        if(!confirm(sel.value+"님에게 전달할까요?")) return;
+        await rpc("sn_admin_deliver",{p_token:token,p_note:n.id,p_username:sel.value}); await render(); say("전달했어요.") }),
+      act(filter?"보관 해제":"보관","lemon","sn_admin_archive",{p_note:n.id,p_on:!filter}),
+      act("삭제","","sn_admin_delete",{p_note:n.id},"삭제하면 받은 쪽지함에서도 사라지고 되돌릴 수 없어요. 삭제할까요?"));
+  });
+  app.replaceChildren(
+    el("section",{className:"box"}, el("h2",{textContent:"관리 화면"}),
+      el("p",{className:"small",textContent:`안 쓴 회원 초대 코드 ${d.invites.length}개`}),
+      el("div",{className:"text small",textContent:d.invites.join("\n")}),
+      act("코드 만들기","mint","sn_admin_invite",{}),
+      btn(filter?"새 쪽지함 보기":"보관함 보기","alt",async()=>{filter=!filter; await render()}),
+      btn("새로고침","lemon",render), logoutBtn(token)),
+    ...(cards.length ? cards : [el("p",{className:"box",textContent: filter?"보관한 쪽지가 없어요.":"새 쪽지가 없어요."})]));
+}
+
+async function render(){
+  if (CONFIG.url.startsWith("__")){ app.replaceChildren(el("p",{className:"box",textContent:"아직 서버 연결 전이에요. 설정을 마치면 열려요."})); return }
+  const t = getT();
+  if (!t) return loginView(false);
+  try { await (isAdminPage() ? adminView(t) : memberView(t)) }
+  catch(e){ say(e.message); if (getT()) app.replaceChildren(el("section",{className:"box"}, el("p",{textContent:e.message}), btn("다시 시도","mint",render), btn("로그아웃","alt",async()=>{setT(null); await render()}))) }
+}
+addEventListener("hashchange", render);
+render();
+</script></body></html>
